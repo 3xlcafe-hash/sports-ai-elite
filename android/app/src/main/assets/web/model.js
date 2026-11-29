@@ -110,7 +110,8 @@ function ccMarkets(ev, cc){
 function safest(a, n=6){
   if(!a || !a.markets) return [];
   const best = {};
-  a.markets.forEach(m => { if(m.p == null || m.p < 0.55 || m.p > 0.9) return; if(m.mk === 'O0.5') return;
+  const minO = Math.max(1.2, S.minPick || 1.2);
+  a.markets.forEach(m => { if(m.p == null || m.p < 0.55 || m.p > 0.9) return; if(m.mk === 'O0.5') return; if((m.odds || 1/m.p) < minO) return;
     if(m.pm == null && m.pf == null) return; const f = mkFam(m.mk); if(!best[f] || m.p > best[f].p) best[f] = Object.assign({fam: f}, m); });
   return Object.values(best).sort((x, y) => y.p - x.p).slice(0, n);
 }
@@ -219,7 +220,7 @@ function analyze(ev, st){
   else res.reasons.push('Cuotas no disponibles en la fuente para este partido: no se calcula valor esperado.');
   res.reasons.push(`Mezcla ${MODEL().v}: ${Math.round(w*100)}% modelo estadístico + ${Math.round((1-w)*100)}% mercado sin margen.`);
   // recomendaciones de valor
-  res.picks = res.markets.filter(m => m.odds && m.ev != null && m.ev >= S.evMin && (m.p - m.implied) >= 0.015 && m.p >= 0.25 && m.odds >= 1.25 && m.odds <= 6 && m.pm != null && m.pf != null && Math.abs(m.pm - m.pf) <= 0.15 && res.unc <= 0.15 && ev.state === 'pre')
+  res.picks = res.markets.filter(m => m.odds && m.ev != null && m.ev >= S.evMin && (m.p - m.implied) >= 0.015 && m.p >= 0.25 && m.odds >= Math.max(1.2, S.minPick || 1.2) && m.odds <= 6 && m.pm != null && m.pf != null && Math.abs(m.pm - m.pf) <= 0.15 && res.unc <= 0.15 && ev.state === 'pre')
     .sort((a,b) => b.ev - a.ev);
   return res;
 }
@@ -381,31 +382,38 @@ function legConflict(legs, leg){
   if(same.length && leg.lh != null && f && same.every(l => mkPred(l.mk))){ const M = matrix(leg.lh, leg.la); if(matP(M, [...same.map(l => mkPred(l.mk)), f]) < 0.001) return 'Selecciones incompatibles entre sí en el mismo partido.'; }
   return null;
 }
-function autoCombos(analyses, sportFilter){
+function autoCombos(analyses, sportFilter, mode){
+  // mode 'value': mejor valor esperado · 'safe': selecciones de mayor probabilidad con cuota real
+  mode = mode || 'value';
+  const minLeg = Math.max(1.2, S.minPick || 1.2);
   let pool_ = [];
   analyses.forEach(a => {
+    if(a.ev.state !== 'pre') return;
     if(sportFilter === 'soccer' && a.ev.sp !== 'soccer') return;
     if(sportFilter === 'other' && a.ev.sp === 'soccer') return;
     if(a.unc > 0.18) return;
-    const c = a.markets.filter(m => m.odds && m.pm != null && m.pf != null && Math.abs(m.pm - m.pf) <= 0.10 && m.ev != null && m.ev > -0.03 && m.p >= 0.42).sort((x,y) => (y.ev + y.p*0.1) - (x.ev + x.p*0.1))[0];
+    const ok = a.markets.filter(m => m.odds && m.odds >= minLeg && m.pm != null && m.pf != null && Math.abs(m.pm - m.pf) <= 0.10 && m.ev != null);
+    const c = mode === 'safe'
+      ? ok.filter(m => m.p >= 0.55 && m.ev > -0.05).sort((x,y) => y.p - x.p)[0]
+      : ok.filter(m => m.ev > -0.03 && m.p >= 0.42).sort((x,y) => (y.ev + y.p*0.1) - (x.ev + x.p*0.1))[0];
     if(c) pool_.push(legFrom(a, c));
   });
-  pool_.sort((a,b) => b.ev - a.ev);
+  pool_.sort((a,b) => mode === 'safe' ? b.p - a.p : b.ev - a.ev);
   const out = [], keys = new Set();
-  const minO = S.minOdds;
+  const minO = mode === 'safe' ? (S.minOddsSafe || 2) : S.minOdds;
   for(let start=0; start<pool_.length && out.length<S.maxProps; start++){
-    for(const strat of ['ev','p']){
-      const order = [...pool_.slice(start), ...pool_.slice(0,start)].sort((a,b) => strat==='p' ? b.p - a.p : 0);
+    for(const strat of (mode === 'safe' ? ['seq'] : ['ev','p'])){
+      const order = strat === 'seq' ? pool_.slice(start) : [...pool_.slice(start), ...pool_.slice(0,start)].sort((a,b) => strat==='p' ? b.p - a.p : 0);
       const legs = [];
       for(const l of order){ if(legs.length >= 12) break; legs.push(l); const c = comboCalc(legs); if(c.odds >= minO) break; }
       const c = comboCalc(legs);
       if(legs.length < 2 || c.odds < minO) continue;
       const key = legs.map(l => l.lg+l.id+l.mk).sort().join('|'); if(keys.has(key)) continue; keys.add(key);
-      out.push({legs, c});
+      out.push({legs, c, mode});
       if(out.length >= S.maxProps) break;
     }
   }
-  out.sort((a,b) => b.c.ev - a.c.ev);
+  out.sort((a,b) => mode === 'safe' ? b.c.p - a.c.p : b.c.ev - a.c.ev);
   return out;
 }
 

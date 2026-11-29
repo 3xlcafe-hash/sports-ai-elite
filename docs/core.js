@@ -1,6 +1,6 @@
 /* SPORTS AI ELITE - núcleo de datos (fuentes públicas sin clave) */
 'use strict';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.5.0';
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports/';
 const BASE2 = 'https://site.api.espn.com/apis/v2/sports/';
 
@@ -115,7 +115,7 @@ const LS = {
     Object.keys(localStorage).filter(k => k.startsWith('sai_sb:') || k.startsWith('sai_st:') || k.startsWith('sai_tsdb')).forEach(k => localStorage.removeItem(k));
   }
 };
-const DEF_SETTINGS = {refresh:30, minOdds:5, maxSameMatch:4, evMin:0.02, maxProps:20, notif:true, safeOn:true, leagues:LEAGUES.map(l=>l.k)};
+const DEF_SETTINGS = {refresh:30, minOdds:5, maxSameMatch:4, evMin:0.02, maxProps:20, notif:true, safeOn:true, minPick:1.2, minOddsSafe:2, stake:10, leagues:LEAGUES.map(l=>l.k)};
 let S = Object.assign({}, DEF_SETTINGS, LS.get('settings', {}));
 (function(){ const known = new Set(S.lgKnown || ['esp.1','eng.1','uefa.champions','ita.1','ger.1','fra.1','uefa.europa','esp.2','por.1','ned.1','nba','nhl','nfl','atp','wta']);
   LEAGUES.forEach(l => { if(!known.has(l.k) && !S.leagues.includes(l.k)) S.leagues.push(l.k); });
@@ -423,6 +423,7 @@ function saveOdds(){
 const Native = {
   notify(title, body){ try{ if(window.Android && Android.notify) return Android.notify(title, body); }catch(e){} try{ if('Notification' in window && Notification.permission === 'granted') new Notification(title, {body}); }catch(e){} },
   open(url){ try{ if(window.Android && Android.openUrl) return Android.openUrl(url); }catch(e){} window.open(url, '_blank'); },
+  syncAlerts(list){ try{ if(window.Android && Android.syncAlerts) Android.syncAlerts(JSON.stringify(list)); }catch(e){} },
   version(){ try{ return window.Android && Android.appVersion ? Android.appVersion() : 'web'; }catch(e){ return 'web'; } },
 };
 

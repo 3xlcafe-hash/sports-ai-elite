@@ -522,37 +522,112 @@ async function vLive(q){
 }
 
 /* ================= COMBINADAS ================= */
-async function vCombos(q){
-  const tab = q.f || 'all';
-  setTop({title:'Combinadas Perfectas', sub:'Builder con probabilidad conjunta real', icon:'👑'});
+/* ---------- combinadas profesionales ---------- */
+const mkOf = (a, k) => a && a.markets ? a.markets.find(m => m.mk === k) : null;
+function legInsight(a){
+  if(!a || !a.markets) return '<div class="xs mut">Análisis no disponible para este partido (sin datos suficientes en la fuente).</div>';
+  const ev = a.ev, soc = ev.sp === 'soccer';
+  const p1 = mkOf(a,'1'), px = mkOf(a,'X'), p2 = mkOf(a,'2');
+  const bar = (p1 && p2) ? (() => { const v1 = p1.p, vx = px ? px.p : 0, v2 = p2.p, t = v1+vx+v2 || 1;
+    const fav = v1 >= v2 && v1 >= vx ? ev.home.name : v2 >= vx ? ev.away.name : 'Empate';
+    return `<div class="ins-h">Quién gana <span class="xs mut">· favorito: <b class="em-t">${esc(fav)}</b></span></div>
+    <div class="pbar"><span style="width:${v1/t*100}%" class="b1"></span>${px ? `<span style="width:${vx/t*100}%" class="bx"></span>` : ''}<span style="width:${v2/t*100}%" class="b2"></span></div>
+    <div class="row sb xs" style="margin-top:4px"><span><b>${pct(v1)}</b> ${esc(ev.home.name)}</span>${px ? `<span><b>${pct(vx)}</b> Empate</span>` : ''}<span>${esc(ev.away.name)} <b>${pct(v2)}</b></span></div>`; })() : '<div class="xs mut">Probabilidad de ganador: dato no disponible.</div>';
+  const fams = {}; safest(a, 6).forEach(m => fams[m.fam] = m);
+  const cell = (t, m, extra) => `<div class="ins-c"><div class="xs mut">${t}</div>${m ? `<div class="sm b">${esc(m.label)}</div><div class="xs"><b class="${m.p >= .7 ? 'em-t' : 'gold-t'}">${pct(m.p)}</b> · ${m.odds ? 'cuota '+f2(m.odds) : 'justa '+f2(1/m.p)}</div>` : `<div class="xs mut">${extra || 'Dato no disponible'}</div>`}</div>`;
+  const btts = mkOf(a,'BTTS'), o25 = mkOf(a,'O2.5');
+  const bttsBest = btts ? (btts.p >= .5 ? btts : mkOf(a,'BTTSN')) : null;
+  const goalsBest = fams.goals || (o25 ? (o25.p >= .5 ? o25 : mkOf(a,'U2.5')) : null);
+  const ccNote = soc ? 'Sin estadísticas de temporada en la fuente' : 'No aplica en este deporte';
+  const best = safest(a, 1)[0], val = a.picks && a.picks[0];
+  return `${bar}
+  <div class="ins-g">${soc ? cell('Ambos marcan', bttsBest) : ''}${cell(soc ? 'Goles' : 'Total', goalsBest)}${soc ? cell('Córners', fams.corners, ccNote) + cell('Tarjetas', fams.cards, ccNote) : ''}${fams.mixed ? cell('Mixto', fams.mixed) : ''}</div>
+  ${best ? `<div class="ins-best"><span class="badge gold">👑 Mejor opción</span> <b class="sm">${esc(best.label)}</b> <span class="xs">${pct(best.p)} · ${best.odds ? 'cuota '+f2(best.odds) : 'justa '+f2(1/best.p)}</span></div>` : ''}
+  ${val ? `<div class="ins-best"><span class="badge">Pick de valor</span> <b class="sm">${esc(val.label)}</b> <span class="xs">@ ${f2(val.odds)} · EV ${val.ev > 0 ? '+' : ''}${pct(val.ev,1)}</span></div>` : ''}`;
+}
+function tkLeg(l, i, opt={}){
+  const a = REG.an[l.lg+':'+l.id], ev = REG.evs[l.lg+':'+l.id] || (a && a.ev);
+  const d = new Date(l.date), L = LG[l.lg];
+  const st = ev && ev.state === 'in' ? `<span class="badge red">EN VIVO ${ev.home.score}-${ev.away.score}</span>` : ev && ev.state === 'post' ? `<span class="badge gray">Final ${ev.home.score}-${ev.away.score}</span>` : '';
+  return `<details class="tk-leg" ${opt.open ? 'open' : ''}><summary>
+    <div class="tk-time"><b>${pad(d.getHours())}:${pad(d.getMinutes())}</b><span>${sameDay(d, new Date()) ? 'Hoy' : sameDay(d, addDays(new Date(),1)) ? 'Mañana' : d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</span></div>
+    <div class="grow" style="min-width:0"><div class="xs mut ell">${L ? L.f+' '+esc(L.n) : ''} ${st}</div><div class="sm b ell">${esc(l.home || l.n.split(' vs ')[0])} <span class="mut">vs</span> ${esc(l.away || l.n.split(' vs ')[1] || '')}</div>
+      <div class="tk-mk">${esc(l.label)}</div><div class="xs mut">Prob. ${pct(l.p)}${l.pm != null ? ' · consenso casas '+pct(l.pm) : ''}${l.prov ? ' · '+esc(l.prov) : ''}</div></div>
+    <div class="tk-odd">${l.odds ? f2(l.odds) : 'n/d'}</div>${opt.rm != null ? `<button class="x" data-a="rmleg" data-i="${opt.rm}">×</button>` : ''}</summary>
+    <div class="tk-ins">${legInsight(a)}<button class="btn ghost block sm" style="margin-top:8px" data-go="#/match/${l.lg}/${l.id}">Abrir análisis completo del partido ›</button></div></details>`;
+}
+function tkSummary(c, opt={}){
+  const st = +S.stake || 10;
+  return `<div class="tk-sum">
+    <div><span class="l">Cuota total</span><b class="gold-t">${f2(c.odds)}</b></div>
+    <div><span class="l">Prob. conjunta</span><b class="em-t">${pct(c.p,1)}</b></div>
+    <div><span class="l">Valor (EV)</span><b class="${c.ev > 0 ? 'em-t' : 'red-t'}">${c.ev != null ? (c.ev > 0 ? '+' : '')+pct(c.ev,1) : '—'}</b></div></div>
+  <div class="row sb xs" style="margin-top:8px;gap:6px;flex-wrap:wrap"><span><span class="badge ${c.risk.c}">${c.risk.t}</span> ${c.corrNote ? '<span class="badge blue">Correlación aplicada</span>' : ''} ${c.highVar ? '<span class="badge red">Muy alta varianza (≥120)</span>' : ''}</span>
+    <span class="mut">${f2(st)} € → posible retorno <b style="color:var(--txt)">${f2(st*c.odds)} €</b></span></div>
+  <div class="xs mut" style="margin-top:4px">Cuota justa del modelo ${c.p > 0 ? f2(1/c.p) : '—'} · implícita de la casa ${pct(1/c.odds,1)}</div>`;
+}
+async function comboData(q){
   const data = await loadDays(0, 2);
   const pk = await buildPicks(data.evs);
+  pk.analyses.forEach(a => REG.an[a.ev.lg+':'+a.ev.id] = a);
+  const m = q.m || 'value', sf = q.s || 'all', o = q.o || (m === 'safe' ? 'p' : 'ev');
+  let props = autoCombos(pk.analyses, sf === 'all' ? null : sf, m);
+  if(o === 'p') props.sort((x,y) => y.c.p - x.c.p); else if(o === 'odds') props.sort((x,y) => x.c.odds - y.c.odds); else props.sort((x,y) => (y.c.ev||0) - (x.c.ev||0));
+  return {data, pk, props, m, sf, o};
+}
+async function vCombos(q){
+  setTop({title:'Combinadas', sub:'Boleto profesional con probabilidad conjunta real', icon:'👑'});
+  const {data, pk, props, m, sf, o} = await comboData(q);
+  { const seen = new Set(), evs_ = []; [...SLIP, ...props.flatMap(p => p.legs)].forEach(l => { const e = REG.evs[l.lg+':'+l.id] || (REG.an[l.lg+':'+l.id] || {}).ev; if(e && !seen.has(e.lg+e.id)){ seen.add(e.lg+e.id); evs_.push(e); } }); ccKick(evs_.slice(0, 30)); }
   REG.legs = []; REG.combos = [];
-  const props = autoCombos(pk.analyses, tab === 'all' ? null : tab);
   const c = comboCalc(SLIP);
-  const tiers = ['Combinada Élite','Combinada Premium','Combinada VIP'];
-  const imgs = ['img/gold_ball.jpg','img/crown.jpg','img/hero.jpg'];
+  const tiers = ['Élite','Premium','VIP'];
+  const Q = x => '#/combos?' + new URLSearchParams(Object.assign({m, s:sf, o}, x)).toString();
   return `
-  <div class="banner" style="background-image:url(img/gold_ball.jpg)"><div class="in row sb"><div><div class="b" style="font-size:18px">Apuestas inteligentes de valor</div><div class="xs">Correlación calculada en el mismo partido</div></div></div></div>
-  <div class="row sb card gold" style="padding:10px 14px" data-a="minodds"><span class="sm">Cuota mínima total</span><span class="gold-t b" style="font-size:18px">${f2(S.minOdds)} ✎</span></div>
-  <div class="sec-t"><h2>Mi combinada (${SLIP.length})</h2>${SLIP.length ? '<button data-a="clearslip">Vaciar</button>' : ''}</div>
-  <div class="card ${SLIP.length ? 'em' : ''}">
-    ${SLIP.length ? SLIP.map((l, i) => `<div class="selbox"><div class="grow"><div class="sm b ell">${esc(l.label)}</div><div class="xs mut ell">${esc(l.n)} · ${fmtWhen(l.date)}</div><div class="xs">Prob. <b class="em-t">${pct(l.p)}</b> · Cuota <b>${f2(l.odds)}</b></div></div><button class="x" data-a="rmleg" data-i="${i}">×</button></div>`).join('')
-      + `<div class="kpis" style="margin-top:10px"><div class="kpi"><div class="v gold-t">${f2(c.odds)}</div><div class="l">Cuota observada</div></div><div class="kpi"><div class="v em-t">${pct(c.p,1)}</div><div class="l">Prob. conjunta</div></div><div class="kpi"><div class="v ${c.ev>0?'em-t':'red-t'}">${c.ev!=null?(c.ev>0?'+':'')+pct(c.ev,1):'—'}</div><div class="l">EV estimado</div></div></div>
-      <div class="row wrap" style="margin-top:10px;gap:6px"><span class="badge ${c.risk.c}">${c.risk.t}</span><span class="badge gray">Implícita ${pct(1/c.odds,1)}</span>${c.highVar ? '<span class="badge red">Muy alta varianza (cuota ≥ 120)</span>' : ''}${c.corrNote ? '<span class="badge blue">Correlación aplicada</span>' : ''}${c.odds < S.minOdds ? `<span class="badge gold">Por debajo de la cuota mínima (${f2(S.minOdds)})</span>` : ''}</div>
-      ${c.corrNote ? '<div class="xs mut" style="margin-top:8px">Selecciones del mismo partido: la probabilidad conjunta se calcula sobre la matriz de marcadores (no se multiplican como independientes). Las casas suelen ajustar la cuota en combinadas del mismo partido.</div>' : ''}
-      <div class="row" style="margin-top:12px;gap:8px"><button class="btn gold grow" data-a="saveslip">Guardar en Mis apuestas</button></div>`
-      : empty('🧩','Tu combinada está vacía','Añade selecciones con “+” desde Pronósticos o desde el análisis de cada partido.') + '<button class="btn block" data-go="#/picks">Crear mi combinada ›</button>'}
+  <div class="sec-t"><h2>Mi boleto <span class="mut">(${SLIP.length})</span></h2>${SLIP.length ? '<button data-a="clearslip">Vaciar</button>' : ''}</div>
+  <div class="tk ${SLIP.length ? 'tk-on' : ''}">
+    ${SLIP.length ? `<div class="tk-hd"><span class="b">Combinada personal · ${SLIP.length} selecciones</span><span class="xs mut">Toca una selección para ver su análisis</span></div>
+      ${SLIP.map((l, i) => tkLeg(l, i, {rm: i})).join('')}${tkSummary(c)}
+      ${c.odds < S.minOdds ? `<div class="warn" style="margin-top:8px">Cuota total por debajo de tu mínimo (${f2(S.minOdds)}).</div>` : ''}
+      ${c.corrNote ? '<div class="xs mut" style="margin-top:6px">Selecciones del mismo partido: la probabilidad conjunta se calcula sobre la matriz de marcadores, no multiplicando como si fueran independientes.</div>' : ''}
+      <div class="row" style="margin-top:12px;gap:8px"><button class="btn ghost" data-a="stakeset">Importe ${f2(+S.stake||10)} €</button><button class="btn gold grow" data-a="saveslip">Guardar en Mis apuestas</button></div>`
+      : `<div style="padding:6px 4px">${empty('🧾','Tu boleto está vacío','Carga una propuesta de abajo o añade selecciones con “+” desde Pronósticos o el análisis de cada partido.')}</div>`}
   </div>
-  <div class="sec-t"><h2>Propuestas automáticas</h2><span class="xs mut">máx. ${S.maxProps}</span></div>
-  <div class="seg"><button class="${tab==='all'?'on':''}" data-go="#/combos">Todas</button><button class="${tab==='soccer'?'on':''}" data-go="#/combos?f=soccer">Fútbol</button><button class="${tab==='other'?'on':''}" data-go="#/combos?f=other">Otros</button></div>
+
+  <div class="sec-t"><h2>Propuestas automáticas</h2><span class="xs mut">${props.length} de máx. ${S.maxProps}</span></div>
+  <div class="seg"><button class="${m==='value'?'on':''}" data-go="${Q({m:'value', o:'ev'})}">💎 Valor</button><button class="${m==='safe'?'on':''}" data-go="${Q({m:'safe', o:'p'})}">🛡️ Más probable</button></div>
+  <div class="pills">${[['all','Todos'],['soccer','⚽ Fútbol'],['other','Otros deportes']].map(([k,l]) => `<button class="pill ${sf===k?'on':''}" data-go="${Q({s:k})}">${l}</button>`).join('')}
+    <span class="pill-sep"></span>${[['ev','Ordenar: valor'],['p','Ordenar: probabilidad'],['odds','Ordenar: cuota']].map(([k,l]) => `<button class="pill ${o===k?'on':''}" data-go="${Q({o:k})}">${l}</button>`).join('')}</div>
+  <div class="row sb card" style="padding:10px 14px" data-a="minodds"><span class="sm">Cuota total mínima <b class="gold-t">${f2(m === 'safe' ? (S.minOddsSafe || 2) : S.minOdds)}</b> · por selección ≥ <b class="gold-t">${f2(Math.max(1.2,S.minPick||1.2))}</b></span><span class="xs mut">Cambiar ✎</span></div>
   ${updLine(data.t, data.stale)}
+  <div class="xs mut" style="margin:-4px 0 10px">${m === 'safe' ? 'Más probable: cada selección es la opción con mayor probabilidad del partido que tiene cuota real ≥ '+f2(Math.max(1.2,S.minPick||1.2))+'.' : 'Valor: selecciones donde la probabilidad del modelo supera a la implícita de la casa.'} Toca una selección para ver quién gana, ambos marcan, goles, córners y tarjetas.</div>
   ${props.length ? props.map((p, i) => { const k = REG.combos.push(p.legs) - 1;
-    return `<div class="card ${i<3?'gold':''}"><div class="row"><div class="combo-img" style="background-image:url(${imgs[i%3]})"></div><div class="grow"><div class="b">${i<3 ? tiers[i] : 'Combinada #'+(i+1)}</div><div class="xs mut">${p.legs.length} selecciones · EV ${p.c.ev>0?'+':''}${pct(p.c.ev,1)} · prob. ${pct(p.c.p,1)}</div></div><span class="badge ${p.c.risk.c}">${p.c.risk.t.replace('Riesgo ','')}</span></div>
-    <div style="margin:8px 0">${p.legs.map(l => `<div class="xs" style="padding:3px 0">• <b>${esc(l.label)}</b> <span class="mut">(${esc(l.n)}) @ ${f2(l.odds)}</span></div>`).join('')}</div>
-    <div class="row sb"><span>Cuota: <b class="gold-t" style="font-size:18px">${f2(p.c.odds)}</b> ${p.c.highVar ? '<span class="badge red">Muy alta varianza</span>' : ''}</span><button class="btn sm" data-a="loadcombo" data-k="${k}">Añadir +</button></div></div>`; }).join('')
-    : `<div class="card">${empty('🏆','No hay combinadas que superen los filtros', `Con las cuotas disponibles en los próximos 3 días no se alcanza la cuota mínima de ${f2(S.minOdds)} con selecciones de probabilidad razonable. Baja la cuota mínima o vuelve más tarde.`)}</div>`}
-  <div class="foot-note">Una combinada multiplica el riesgo. Una cuota alta no implica valor. +18 · Juega con responsabilidad.</div>`;
+    return `<div class="tk ${i<3?'tk-gold':''}">
+      <div class="tk-hd"><div><span class="tk-tier">${i<3 ? tiers[i] : '#'+(i+1)}</span> <b>${p.legs.length} selecciones</b></div><span class="badge ${p.c.risk.c}">${p.c.risk.t}</span></div>
+      ${p.legs.map((l, j) => tkLeg(l, j)).join('')}
+      ${tkSummary(p.c)}
+      <div class="row" style="margin-top:12px;gap:8px"><button class="btn ghost grow" data-go="#/combo/${i}?${new URLSearchParams({m, s:sf, o}).toString()}">Ver análisis</button><button class="btn grow" data-a="loadcombo" data-k="${k}">Cargar en mi boleto</button></div></div>`; }).join('')
+    : `<div class="card">${empty('🏆','No hay combinadas que superen los filtros', `Con las cuotas de los próximos 3 días no se alcanza una cuota total de ${f2(m === 'safe' ? (S.minOddsSafe || 2) : S.minOdds)} usando selecciones con cuota ≥ ${f2(Math.max(1.2,S.minPick||1.2))} y probabilidad razonable. Baja la cuota mínima o cambia de estrategia.`)}</div>`}
+  <div class="foot-note">Una combinada multiplica el riesgo: basta con fallar una selección. Una cuota alta no implica valor. +18 · Juega con responsabilidad.</div>`;
+}
+async function vCombo(parts, q){
+  const i = +parts[1] || 0;
+  const {props, m} = await comboData(q);
+  const p = props[i];
+  setTop({title: p ? (i < 3 ? ['Élite','Premium','VIP'][i] : 'Combinada #'+(i+1)) : 'Combinada', sub: m === 'safe' ? 'Estrategia más probable' : 'Estrategia de valor', back:true});
+  REG.combos = [];
+  if(!p) return `<div class="card">${empty('🔄','Esta propuesta ya no está disponible','Las cuotas y partidos se actualizan en tiempo real; la lista ha cambiado.')}<button class="btn block" data-go="#/combos">Volver a combinadas</button></div>`;
+  const k = REG.combos.push(p.legs) - 1;
+  const rows = p.legs.map(l => { const edge = l.odds ? l.p - 1/l.odds : null;
+    return `<tr><td class="l">${esc(l.label)}<div class="xs mut">${esc(l.n)}</div></td><td>${f2(l.odds)}</td><td>${pct(1/l.odds)}</td><td class="em-t">${pct(l.p)}</td><td class="${edge > 0 ? 'em-t' : 'red-t'}">${edge != null ? (edge > 0 ? '+' : '')+pct(edge,1) : '—'}</td></tr>`; }).join('');
+  const indep = p.legs.reduce((s_, l) => s_ * l.p, 1);
+  return `<div class="tk tk-gold"><div class="tk-hd"><b>${p.legs.length} selecciones</b><span class="badge ${p.c.risk.c}">${p.c.risk.t}</span></div>${tkSummary(p.c)}
+    <div class="row" style="margin-top:12px;gap:8px"><button class="btn ghost" data-a="stakeset">Importe ${f2(+S.stake||10)} €</button><button class="btn grow" data-a="loadcombo" data-k="${k}">Cargar en mi boleto</button></div></div>
+  <div class="card"><b>Desglose</b><table class="tbl" style="margin-top:8px"><tr><th class="l">Selección</th><th>Cuota</th><th>Implícita</th><th>Modelo</th><th>Ventaja</th></tr>${rows}</table>
+    <div class="xs mut" style="margin-top:8px">Probabilidad si fueran independientes: ${pct(indep,1)} · probabilidad conjunta usada: ${pct(p.c.p,1)}${p.c.corrNote ? ' (ajustada por correlación del mismo partido)' : ''}.</div></div>
+  <div class="sec-t"><h2>Partido a partido</h2></div>
+  ${p.legs.map((l, j) => `<div class="tk">${tkLeg(l, j, {open: true})}</div>`).join('')}
+  <div class="foot-note">Probabilidades estimadas por el modelo; no son garantía de resultado. +18 · Juega con responsabilidad.</div>`;
 }
 
 /* ================= MÁS ================= */
@@ -829,6 +904,7 @@ function vSettings(){
     <div class="list-i"><div class="grow sm">👑 Mostrar opciones más probables bajo cada partido</div>${sw('safeOn', S.safeOn)}</div>
     <label class="f">Valor esperado mínimo para recomendar</label>${opt('evMin', [0, 0.02, 0.05, 0.08], v => '≥ '+(v*100)+'%')}
     <label class="f">Cuota mínima total de combinadas</label>${opt('minOdds', [1.5, 2, 3, 5, 10, 20, 50, 120], v => f2(v))}
+    <label class="f">Cuota mínima por selección (picks, más probables y combinadas)</label>${opt('minPick', [1.2, 1.3, 1.4, 1.5], v => f2(v))}
     <label class="f">Máximo de selecciones del mismo partido</label>${opt('maxSameMatch', [1,2,3,4], v => v)}
     <label class="f">Máximo de propuestas visibles</label>${opt('maxProps', [5,10,20], v => v)}</div>
     <div class="card"><b>Ligas y deportes</b><div class="xs mut" style="margin-top:4px">${S.leagues.length} de ${LEAGUES.length} competiciones activas</div>${Object.entries(REGIONS).map(([r, rn]) => { const ls = LEAGUES.filter(l => l.r === r); const n = ls.filter(l => S.leagues.includes(l.k)).length;
