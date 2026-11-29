@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'com.sportsaielite.app'
+  compileSdk 34
+  defaultConfig {
+    applicationId 'com.sportsaielite.app'
+    minSdk 24
+    targetSdk 34
+    versionCode 1
+    versionName '1.0.0'
+  }
+  signingConfigs {
+    release {
+      storeFile file(System.getenv('SAI_KS') ?: 'release.jks')
+      storePassword System.getenv('SAI_KS_PASS') ?: ''
+      keyAlias 'sai'
+      keyPassword System.getenv('SAI_KS_PASS') ?: ''
+    }
+  }
+  buildTypes {
+    release { minifyEnabled false; signingConfig signingConfigs.release }
+  }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  sourceSets { main { assets.srcDirs = ['src/main/assets'] } }
+}

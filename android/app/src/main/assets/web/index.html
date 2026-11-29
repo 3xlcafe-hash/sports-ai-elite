@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#050b18">
+<title>SPORTS AI ELITE</title>
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header id="topbar"></header>
+  <main id="view"><div class="center-load"><div class="spinner"></div><p>Cargando datos en tiempo real…</p></div></main>
+  <nav id="tabbar">
+    <a data-tab="home" href="#/home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></a>
+    <a data-tab="picks" href="#/picks"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.4 1.2 4.5 3 5.7V18h8v-3.3c1.8-1.2 3-3.3 3-5.7a7 7 0 0 0-7-7zM9 20h6v2H9z"/></svg><span>Pronósticos</span></a>
+    <a data-tab="live" href="#/live"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke-width="2"/><path d="M10 8l6 4-6 4z"/></svg><span>En Directo</span></a>
+    <a data-tab="combos" href="#/combos"><svg viewBox="0 0 24 24"><path d="M3 7l4 4 5-7 5 7 4-4-2 12H5z"/></svg><span>Combinadas</span></a>
+    <a data-tab="more" href="#/more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>Más</span></a>
+  </nav>
+  <div id="toast"></div>
+  <div id="sheet" class="hidden"></div>
+</div>
+<script src="core.js?v=1"></script>
+<script src="model.js?v=1"></script>
+<script src="views.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
