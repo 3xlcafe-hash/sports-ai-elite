@@ -411,7 +411,7 @@ async function vCombos(q){
 function vMore(){
   setTop({title:'Más', sub:'Herramientas y cuenta', icon:'⚙️'});
   const it = (go, ic, t, s) => `<div class="list-i" data-go="${go}"><span class="ic">${ic}</span><div class="grow"><div class="b sm">${t}</div><div class="xs mut">${s}</div></div><span class="chev">›</span></div>`;
-  return `<div class="card">${it('#/profile','👤','Mi perfil','Cuenta, nivel y estadísticas')}${it('#/tipsters','🌍','Global Tipster Intelligence','Redes de tipsters verificados del mundo')}${it('#/stats','📊','Estadísticas avanzadas','Clasificaciones, equipos y tendencias')}${it('#/radar','🎯','Odds Radar','Movimientos de cuotas y alertas')}${it('#/audit','🧪','Private AI · Auditoría','Aciertos, Brier, log loss, versiones')}${it('#/mybets','🧾','Mis apuestas','Registro y liquidación automática')}</div>
+  return `<div class="card">${it('#/profile','👤','Mi perfil','Cuenta, nivel y estadísticas')}${it('#/tipsters','🌍','Global Tipster Intelligence','Redes de tipsters verificados del mundo')}${it('#/bots','🤖','Bots y escáneres','Escáneres en vivo, value bets, exchange y Telegram')}${it('#/stats','📊','Estadísticas avanzadas','Clasificaciones, equipos y tendencias')}${it('#/radar','🎯','Odds Radar','Movimientos de cuotas y alertas')}${it('#/audit','🧪','Private AI · Auditoría','Aciertos, Brier, log loss, versiones')}${it('#/mybets','🧾','Mis apuestas','Registro y liquidación automática')}</div>
   <div class="card">${it('#/plans','💎','Planes Premium','Estado de tu plan')}${it('#/sources','🛰️','Fuentes y estado','Salud de los feeds en tiempo real')}${it('#/settings','🔧','Configuración','Ligas, filtros, notificaciones')}${it('#/legal','⚖️','Juego responsable y legal','+18, privacidad, términos')}${it('#/help','💬','Ayuda y soporte','Preguntas frecuentes')}</div>
   <div class="foot-note">SPORTS AI ELITE ${APP_VERSION} · app ${esc(Native.version())} · interfaz online con actualización automática</div>`;
 }
@@ -469,6 +469,57 @@ function vTipsters(q){
       <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm" data-a="ext" data-u="${t.u}">Abrir fuente ↗</button><button class="btn sm ghost" data-a="cmp" data-n="${esc(t.n)}">${CMP.includes(t.n) ? '✓ En comparación' : 'Comparar'}</button></div></div>`).join('')}`;
 }
 const seg3 = t => `<div class="seg"><button class="${t==='net'?'on':''}" data-go="#/tipsters">Plataformas</button><button class="${t==='rank'?'on':''}" data-go="#/tipsters?t=rank">Ranking verificado</button><button class="${t==='cmp'?'on':''}" data-go="#/tipsters?t=cmp">Comparar (${CMP.length})</button></div>`;
+
+
+/* ================= BOTS Y ESCÁNERES ================= */
+const BOT_CATS = {live:['Escáneres en vivo','Monitorizan partidos minuto a minuto y avisan cuando se cumplen condiciones de tiros, córners, presión o goles.','#/live','En Directo'],
+  value:['Value bets y surebets','Comparan muchas casas a la vez para detectar cuotas con valor esperado positivo o diferencias de arbitraje.','#/radar','Odds Radar'],
+  exec:['Ejecución automática (exchange)','Programas que se conectan a Betfair Exchange para lanzar órdenes sin intervención manual. Requieren cuenta y software propio.',null,null],
+  chat:['Bots de Telegram y Discord','Bots conversacionales y de señales dentro de apps de mensajería.','#/picks','Pronósticos']};
+const BOTS = [
+  {n:'InPlayGuru', c:'live', u:'https://inplayguru.com', d:'Escáner en vivo con creador visual de estrategias y alertas instantáneas a Telegram.', p:'Web + Telegram'},
+  {n:'Footy Amigo', c:'live', u:'https://footyamigo.com', d:'Combina datos históricos prepartido con estadísticas en directo para lanzar bots personalizados.', p:'Web + app Android'},
+  {n:'InPlay Scanner', c:'live', u:null, d:'Radar clásico para filtrar partidos en directo por ataques peligrosos, posesión y remates.', p:'Web oficial no confirmada'},
+  {n:'TotalCorner', c:'live', u:'https://www.totalcorner.com', d:'Estadísticas en tiempo real, presión de ataque y mercados de córners.', p:'Web'},
+  {n:'CornerProBet', c:'live', u:'https://cornerprobet.com/en', d:'Análisis y alertas automáticas de saques de esquina y goles en vivo.', p:'Web'},
+  {n:'OddAlerts', c:'live', u:'https://www.oddalerts.com', d:'Escáner de cuotas y eventos en vivo con alertas automatizadas por probabilidad.', p:'Web + Telegram'},
+  {n:'LivePick', c:'live', u:'https://livepick.eu/en/', d:'Radar de partidos en directo enfocado en rachas de presión y goles tardíos.', p:'Web'},
+  {n:'ScoreTrend', c:'live', u:'https://scoretrend.net', d:'Gráficos de impulso (momentum) en vivo con notificaciones configurables.', p:'Web + app Android'},
+  {n:'FootyMonitor', c:'live', u:'https://footymonitor.com', d:'Escáner con disparadores según minuto, marcador y estadísticas.', p:'Web'},
+  {n:'Betpractice Studio', c:'live', u:'https://studio.betpractice.com', d:'Calcula cuotas reales a partir de datos históricos y envía alertas de valor.', p:'Web + app Android'},
+  {n:'BetBurger', c:'value', u:'https://www.betburger.com', d:'Escáner muy rápido de arbitraje y valor prepartido y en vivo, con bot propio en Telegram.', p:'Web + Telegram'},
+  {n:'RebelBetting', c:'value', u:'https://www.rebelbetting.com', d:'Detección de apuestas con valor esperado positivo (+EV) y surebets.', p:'Web'},
+  {n:'OddStorm', c:'value', u:'https://www.oddstorm.com/es/', d:'Escáner de alta velocidad centrado en arbitraje y movimientos bruscos de cuota.', p:'Web'},
+  {n:'Value Radars', c:'value', u:'https://valueradars.com', d:'Software orientado a filtrar cuotas con valor matemático.', p:'Web'},
+  {n:'OddsJam', c:'value', u:'https://oddsjam.com', d:'Detección de +EV, arbitraje y caídas de línea, fuerte en mercados americanos.', p:'Web + app'},
+  {n:'BreakingBet', c:'value', u:'https://breaking-bet.com', d:'Escáner de diferencias de cuotas prepartido y en directo, middles y value bets.', p:'Web'},
+  {n:'SureBet.com', c:'value', u:'https://en.surebet.com', d:'Buscador clásico de arbitraje, value bets y middles.', p:'Web'},
+  {n:'Trademate Sports', c:'value', u:'https://www.tradematesports.com', d:'Análisis de valor en mercados líquidos y cierre de línea (CLV).', p:'Web'},
+  {n:'BetSlayer', c:'value', u:'https://betslayer.com', d:'Escáner automatizado de surebets con alertas en tiempo real.', p:'Web'},
+  {n:'BetWasp', c:'value', u:'https://www.betwasp.com', d:'Detección de valor y arbitraje con actualización rápida.', p:'Web'},
+  {n:'Bf Bot Manager', c:'exec', u:'https://www.bfbotmanager.com/en/bots/bf_bot_manager_v3', d:'Bot muy completo para automatizar estrategias complejas en Betfair.', p:'Windows + Betfair'},
+  {n:'Bet Angel', c:'exec', u:'https://www.betangel.com', d:'Software profesional de trading deportivo con automatización (Guardian).', p:'Windows + Betfair'},
+  {n:'Cymatic Trader', c:'exec', u:'http://www.cymatic.co.uk', d:'Trading en Betfair con reglas automáticas mediante Excel.', p:'Windows + Betfair'},
+  {n:"Geek's Toy", c:'exec', u:'https://www.geekstoy.com', d:'Interfaz de trading ultrarrápida para mercados de intercambio.', p:'Windows + Betfair'},
+  {n:'Soccer Supervisor 2 Pro', c:'exec', u:'https://www.bettingdev.com/product/soccer-supervisor-2-pro-automated-in-play-betting-football-bot/', d:'Ejecuta entradas en vivo en Betfair según estadísticas de partido.', p:'Windows + Betfair'},
+  {n:'BetOven', c:'exec', u:'https://www.betoven.io', d:'Busca y ejecuta apuestas de valor y arbitraje de forma desatendida.', p:'Web'},
+  {n:'Octosport', c:'chat', u:'https://t.me/octosport_bot', d:'Bot de Telegram (@octosport_bot) con modelos de machine learning y datos de Sportmonks.', p:'Telegram'},
+  {n:'ClawSportBot', c:'chat', u:'https://www.clawsportbot.io', d:'Bot de Telegram (@Oddsflowteam_bot) que monitoriza el hándicap asiático y filtra señales por valor esperado.', p:'Telegram'},
+  {n:'BettorEdge', c:'chat', u:'https://www.bettoredge.com/discord', d:'Bot de Discord y Telegram para consultar cuotas en vivo y gestionar pronósticos en grupo.', p:'Discord + Telegram'},
+  {n:'Bet Hero', c:'chat', u:'https://discordbotlist.com/bots/bet-hero', d:'Bot personalizable para comunidades de Discord con alertas de arbitraje y +EV.', p:'Discord'},
+];
+function vBots(q){
+  const c = q.c || 'all';
+  setTop({title:'Bots y escáneres', sub:'30 herramientas reales agrupadas por función', back:true});
+  const pills = `<div class="pills">${[['all','Todas']].concat(Object.entries(BOT_CATS).map(([k,v]) => [k, v[0]])).map(([k,l]) => `<button class="pill ${c===k?'on':''}" data-go="#/bots${k==='all'?'':'?c='+k}">${esc(l)}</button>`).join('')}</div>`;
+  const warn = `<div class="warn"><b>Antes de usar cualquier bot</b><br>Ningún bot garantiza ganancias. Abundan los “bots milagro” con historiales manipulados. El uso intensivo de escáneres de value bets o surebets suele provocar limitaciones de cuenta en las casas. La mayoría son radares informativos, no sistemas que acierten solos. No existe un ranking oficial: esta lista no ordena por rendimiento y no muestra estadísticas que la app no pueda verificar.</div>`;
+  const cats = Object.keys(BOT_CATS).filter(k => c === 'all' || c === k);
+  return pills + warn + cats.map(k => { const [t, d, route, rl] = BOT_CATS[k];
+    return `<div class="sec-t"><h2>${esc(t)}</h2></div><div class="xs mut" style="margin:-4px 0 8px">${esc(d)}${route ? ` <a class="em-t" data-go="${route}">Función equivalente en esta app: ${rl} ›</a>` : ' Esta app no ejecuta apuestas automáticas.'}</div>`
+      + BOTS.filter(b => b.c === k).map(b => `<div class="card"><div class="row"><span class="rank-n ${k==='exec'?'g':''}">${esc(b.n[0])}</span><div class="grow"><div class="b">${esc(b.n)}</div><div class="xs mut">${esc(b.p)} · ${k==='exec'?'Ejecución automática':'Alerta informativa'}</div></div></div>
+        <div class="sm" style="margin:8px 0">${esc(b.d)}</div><div class="xs mut">Integración: enlace externo, sin API autorizada; no se copian sus señales ni resultados.</div>
+        <div class="row" style="margin-top:10px">${b.u ? `<button class="btn sm" data-a="ext" data-u="${b.u}">Abrir web oficial ↗</button>` : `<button class="btn sm ghost" disabled title="No se ha podido confirmar una web oficial">Web oficial no confirmada</button>`}</div></div>`).join(''); }).join('');
+}
 
 /* ================= ESTADÍSTICAS ================= */
 async function vStats(q){

@@ -4,7 +4,7 @@ let RT = 0, CUR = '';
 const ROUTES = {
   home:{f:vHome, tab:'home', live:true}, picks:{f:vPicks, tab:'picks', live:true}, live:{f:vLive, tab:'live', live:true},
   combos:{f:vCombos, tab:'combos', live:true}, more:{f:vMore, tab:'more'}, match:{f:vMatch, tab:null, live:true, parts:true},
-  tipsters:{f:vTipsters, tab:'more'}, stats:{f:vStats, tab:'more'}, radar:{f:vRadar, tab:'more', live:true}, profile:{f:vProfile, tab:'more'},
+  tipsters:{f:vTipsters, tab:'more'}, bots:{f:vBots, tab:'more'}, stats:{f:vStats, tab:'more'}, radar:{f:vRadar, tab:'more', live:true}, profile:{f:vProfile, tab:'more'},
   mybets:{f:vMyBets, tab:'more'}, audit:{f:vAudit, tab:'more'}, plans:{f:vPlans, tab:'more'}, sources:{f:vSources, tab:'more', live:true},
   settings:{f:vSettings, tab:'more'}, legal:{f:vLegal, tab:'more'}, help:{f:vHelp, tab:'more'},
 };
