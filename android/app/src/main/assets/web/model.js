@@ -149,7 +149,7 @@ function analyze(ev, st){
 async function standingsFor(evs){
   const lks = [...new Set(evs.map(e => e.lg))].filter(k => LG[k].s !== 'tennis');
   const out = {};
-  await pool(lks, 4, async k => { out[k] = await loadStandings(k); });
+  await pool(lks, 8, async k => { out[k] = await loadStandings(k); });
   return out;
 }
 async function buildPicks(evs){
@@ -164,6 +164,11 @@ async function buildPicks(evs){
 
 /* ---------- registro de predicciones (antes del evento) y auditoría ---------- */
 let PLOG = LS.get('plog', {});
+(function prunePlog(){ const now = Date.now(); let ch = false;
+  Object.entries(PLOG).forEach(([k, r]) => { if(!r.settled && now - new Date(r.date).getTime() > 7*86400e3){ delete PLOG[k]; ch = true; } });
+  const ks = Object.keys(PLOG).sort((a, b) => new Date(PLOG[b].date) - new Date(PLOG[a].date));
+  ks.slice(3000).forEach(k => { delete PLOG[k]; ch = true; });
+  if(ch) LS.set('plog', PLOG); })();
 function logPrediction(a){
   const ev = a.ev; if(ev.state !== 'pre' || !a.mod) return;
   if(new Date(ev.date).getTime() < Date.now()) return;

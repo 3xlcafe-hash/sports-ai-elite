@@ -80,7 +80,7 @@ const ACT = {
   },
   toggle(el){
     const k = el.dataset.k;
-    if(k.startsWith('lg:')){ const l = k.slice(3); const i = S.leagues.indexOf(l); if(i >= 0){ if(S.leagues.length === 1){ toast('Debe quedar al menos una liga'); return; } S.leagues.splice(i, 1); } else S.leagues.push(l); }
+    if(k.startsWith('lg:')){ const l = k.slice(3); window.OPENREG = LG[l] && LG[l].r; const i = S.leagues.indexOf(l); if(i >= 0){ if(S.leagues.length === 1){ toast('Debe quedar al menos una liga'); return; } S.leagues.splice(i, 1); } else S.leagues.push(l); }
     else S[k] = !S[k];
     saveSettings(); render(true);
   },
@@ -105,6 +105,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if(el.dataset.a === 'setsel'){ const k = el.dataset.k; S[k] = isNaN(+el.value) ? el.value : +el.value; saveSettings(); toast('Guardado'); if(k === 'refresh') startTimers(); }
+  if(el.dataset.a === 'lgsel'){ location.hash = '#/stats?lg=' + el.value; }
   if(el.dataset.a === 'teamsel'){ const {q} = parseHash(); q[el.dataset.k] = el.value; location.hash = '#/stats?' + new URLSearchParams(q).toString(); }
 });
 

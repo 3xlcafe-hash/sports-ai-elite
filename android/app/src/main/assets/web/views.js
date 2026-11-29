@@ -533,7 +533,7 @@ async function vStats(q){
   const lg = q.lg || 'esp.1', per = q.p || '10', loc = q.loc || 'all';
   setTop({title:'Estadísticas Avanzadas', sub:'Datos reales, análisis profundo', back:true});
   const L = LG[lg];
-  const sel = `<div class="pills">${LEAGUES.filter(l => l.s !== 'tennis').map(l => `<button class="pill ${lg===l.k?'on':''}" data-go="#/stats?lg=${l.k}">${l.f} ${l.n}</button>`).join('')}<button class="pill" data-a="tennisinfo">🎾 Tenis</button></div>`;
+  const sel = `<select data-a="lgsel" style="margin-bottom:10px">${Object.entries(REGIONS).filter(([r]) => r !== 'ten').map(([r, rn]) => `<optgroup label="${rn}">${LEAGUES.filter(l => l.r === r).map(l => `<option value="${l.k}" ${lg===l.k?'selected':''}>${l.f} ${esc(l.n)}</option>`).join('')}</optgroup>`).join('')}</select><div class="pills"><button class="pill" data-a="tennisinfo">🎾 Tenis</button></div>`;
   const st = await loadStandings(lg);
   if(!st || !st.tables.length) return sel + `<div class="err">Clasificación no disponible ahora para ${esc(L.n)}. Se reintentará automáticamente.</div>`;
   const rows = st.tables.flatMap(t => t.rows);
@@ -667,7 +667,7 @@ function vSources(){
   setTop({title:'Fuentes y estado', sub:'Salud de los proveedores', back:true});
   const nm = {'espn':'ESPN · marcadores, partidos y resúmenes', 'espn-standings':'ESPN · clasificaciones', 'espn-news':'ESPN · noticias', 'tsdb':'TheSportsDB · fichas de equipos (clave pública)', 'openligadb':'OpenLigaDB · verificación cruzada Bundesliga'};
   const keys = Object.keys(nm);
-  return `<div class="info">Datos públicos de ESPN (sin clave), complementados con TheSportsDB y OpenLigaDB, también sin registro. Cuotas de DraftKings y Bet365 tal como las publica ESPN. Cobertura real: ${LEAGUES.map(l => l.n).join(', ')}. Si un feed cae se muestra aviso y los últimos datos, nunca datos inventados.</div>
+  return `<div class="info">Datos públicos de ESPN (sin clave), complementados con TheSportsDB y OpenLigaDB, también sin registro. Cuotas de DraftKings y Bet365 tal como las publica ESPN. Cobertura real: ${LEAGUES.length} competiciones (${Object.entries(REGIONS).map(([r, rn]) => rn + ' ' + LEAGUES.filter(l => l.r === r).length).join(' · ')}). Si un feed cae se muestra aviso y los últimos datos, nunca datos inventados.</div>
     ${keys.map(k => { const h = HEALTH[k] || {}; const ok = h.lastOk && (!h.lastFail || h.lastOk > h.lastFail);
       return `<div class="card"><div class="row"><span class="dot" style="background:${!h.lastOk && !h.lastFail ? 'var(--mut)' : ok ? 'var(--em)' : 'var(--red)'}"></span><b class="grow sm">${nm[k]}</b><span class="badge ${ok?'':'red'}">${!h.lastOk && !h.lastFail ? 'Sin uso aún' : ok ? 'Operativo' : 'Incidencia'}</span></div>
       <div class="xs mut" style="margin-top:6px">Última respuesta correcta: ${ago(h.lastOk)}${h.ms ? ' · latencia '+h.ms+' ms' : ''} · OK ${h.ok||0} · errores ${h.fail||0}${h.err ? ' · último error: '+esc(h.err) : ''}</div></div>`; }).join('')}
@@ -689,7 +689,8 @@ function vSettings(){
     <label class="f">Cuota mínima total de combinadas</label>${opt('minOdds', [1.5, 2, 3, 5, 10, 20, 50, 120], v => f2(v))}
     <label class="f">Máximo de selecciones del mismo partido</label>${opt('maxSameMatch', [1,2,3,4], v => v)}
     <label class="f">Máximo de propuestas visibles</label>${opt('maxProps', [5,10,20], v => v)}</div>
-    <div class="card"><b>Ligas y deportes</b>${LEAGUES.map(l => `<div class="list-i"><div class="grow sm">${l.f} ${l.n}</div>${sw('lg:'+l.k, S.leagues.includes(l.k))}</div>`).join('')}</div>
+    <div class="card"><b>Ligas y deportes</b><div class="xs mut" style="margin-top:4px">${S.leagues.length} de ${LEAGUES.length} competiciones activas</div>${Object.entries(REGIONS).map(([r, rn]) => { const ls = LEAGUES.filter(l => l.r === r); const n = ls.filter(l => S.leagues.includes(l.k)).length;
+      return `<details style="margin-top:8px" ${window.OPENREG === r ? 'open' : ''}><summary class="sm b" style="padding:8px 0;cursor:pointer">${rn} <span class="xs mut">(${n}/${ls.length})</span></summary>${ls.map(l => `<div class="list-i"><div class="grow sm">${l.f} ${esc(l.n)}</div>${sw('lg:'+l.k, S.leagues.includes(l.k))}</div>`).join('')}</details>`; }).join('')}</div>
     <div class="card"><b>Datos locales</b><div class="xs mut" style="margin:6px 0">Historial de cuotas: ${Object.keys(ODDS).length} partidos · predicciones: ${Object.keys(PLOG).length} · apuestas: ${BETS.length}</div><button class="btn ghost block" data-a="wipe">Borrar caché de datos</button></div>`;
 }
 function vLegal(){

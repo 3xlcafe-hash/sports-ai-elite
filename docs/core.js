@@ -5,22 +5,104 @@ const BASE = 'https://site.api.espn.com/apis/site/v2/sports/';
 const BASE2 = 'https://site.api.espn.com/apis/v2/sports/';
 
 const LEAGUES = [
-  {k:'esp.1', s:'soccer', n:'LaLiga', f:'🇪🇸'},
-  {k:'eng.1', s:'soccer', n:'Premier League', f:'🏴'},
-  {k:'uefa.champions', s:'soccer', n:'Champions League', f:'⭐'},
-  {k:'ita.1', s:'soccer', n:'Serie A', f:'🇮🇹'},
-  {k:'ger.1', s:'soccer', n:'Bundesliga', f:'🇩🇪'},
-  {k:'fra.1', s:'soccer', n:'Ligue 1', f:'🇫🇷'},
-  {k:'uefa.europa', s:'soccer', n:'Europa League', f:'🟠'},
-  {k:'esp.2', s:'soccer', n:'LaLiga Hypermotion', f:'🇪🇸'},
-  {k:'por.1', s:'soccer', n:'Liga Portugal', f:'🇵🇹'},
-  {k:'ned.1', s:'soccer', n:'Eredivisie', f:'🇳🇱'},
-  {k:'nba', s:'basketball', n:'NBA', f:'🏀'},
-  {k:'nhl', s:'hockey', n:'NHL', f:'🏒'},
-  {k:'nfl', s:'football', n:'NFL', f:'🏈'},
-  {k:'atp', s:'tennis', n:'ATP', f:'🎾'},
-  {k:'wta', s:'tennis', n:'WTA', f:'🎾'},
+  {k:'esp.1', s:'soccer', n:'LaLiga', f:'🇪🇸', id:'740', r:'top'},
+  {k:'eng.1', s:'soccer', n:'Premier League', f:'🏴', id:'700', r:'top'},
+  {k:'ita.1', s:'soccer', n:'Serie A', f:'🇮🇹', id:'730', r:'top'},
+  {k:'ger.1', s:'soccer', n:'Bundesliga', f:'🇩🇪', id:'720', r:'top'},
+  {k:'fra.1', s:'soccer', n:'Ligue 1', f:'🇫🇷', id:'710', r:'top'},
+  {k:'uefa.champions', s:'soccer', n:'Champions League', f:'⭐', id:'775', r:'uefa'},
+  {k:'uefa.europa', s:'soccer', n:'Europa League', f:'🟠', id:'776', r:'uefa'},
+  {k:'uefa.europa.conf', s:'soccer', n:'Conference League', f:'🟢', id:'20296', r:'uefa'},
+  {k:'uefa.champions_qual', s:'soccer', n:'Champions (previa)', f:'⭐', id:'19874', r:'uefa'},
+  {k:'uefa.europa_qual', s:'soccer', n:'Europa League (previa)', f:'🟠', id:'19887', r:'uefa'},
+  {k:'uefa.super_cup', s:'soccer', n:'Supercopa de Europa', f:'🏆', id:'5462', r:'uefa'},
+  {k:'por.1', s:'soccer', n:'Liga Portugal', f:'🇵🇹', id:'715', r:'eur'},
+  {k:'ned.1', s:'soccer', n:'Eredivisie', f:'🇳🇱', id:'725', r:'eur'},
+  {k:'bel.1', s:'soccer', n:'Pro League', f:'🇧🇪', id:'3901', r:'eur'},
+  {k:'tur.1', s:'soccer', n:'Süper Lig', f:'🇹🇷', id:'3946', r:'eur'},
+  {k:'sco.1', s:'soccer', n:'Premiership', f:'🏴', id:'735', r:'eur'},
+  {k:'gre.1', s:'soccer', n:'Super League', f:'🇬🇷', id:'3955', r:'eur'},
+  {k:'aut.1', s:'soccer', n:'Bundesliga Austria', f:'🇦🇹', id:'3907', r:'eur'},
+  {k:'sui.1', s:'soccer', n:'Super League Suiza', f:'🇨🇭', id:'3944', r:'eur'},
+  {k:'den.1', s:'soccer', n:'Superliga', f:'🇩🇰', id:'3913', r:'eur'},
+  {k:'nor.1', s:'soccer', n:'Eliteserien', f:'🇳🇴', id:'3960', r:'eur'},
+  {k:'swe.1', s:'soccer', n:'Allsvenskan', f:'🇸🇪', id:'3945', r:'eur'},
+  {k:'cze.1', s:'soccer', n:'Liga checa', f:'🇨🇿', id:'5347', r:'eur'},
+  {k:'rus.1', s:'soccer', n:'Premier rusa', f:'🇷🇺', id:'3939', r:'eur'},
+  {k:'rou.1', s:'soccer', n:'Liga 1 Rumanía', f:'🇷🇴', id:'10747', r:'eur'},
+  {k:'cyp.1', s:'soccer', n:'Primera Chipre', f:'🇨🇾', id:'5346', r:'eur'},
+  {k:'isr.1', s:'soccer', n:'Premier Israel', f:'🇮🇱', id:'10750', r:'eur'},
+  {k:'irl.1', s:'soccer', n:'Premier Irlanda', f:'🇮🇪', id:'3930', r:'eur'},
+  {k:'wal.1', s:'soccer', n:'Premier Gales', f:'🏴', id:'3963', r:'eur'},
+  {k:'fin.1', s:'soccer', n:'Veikkausliiga', f:'🇫🇮', id:'5315', r:'eur'},
+  {k:'esp.2', s:'soccer', n:'LaLiga Hypermotion', f:'🇪🇸', id:'3921', r:'eur2'},
+  {k:'eng.2', s:'soccer', n:'Championship', f:'🏴', id:'3914', r:'eur2'},
+  {k:'eng.3', s:'soccer', n:'League One', f:'🏴', id:'3915', r:'eur2'},
+  {k:'eng.4', s:'soccer', n:'League Two', f:'🏴', id:'3916', r:'eur2'},
+  {k:'eng.5', s:'soccer', n:'National League', f:'🏴', id:'3917', r:'eur2'},
+  {k:'ita.2', s:'soccer', n:'Serie B', f:'🇮🇹', id:'3931', r:'eur2'},
+  {k:'ger.2', s:'soccer', n:'2. Bundesliga', f:'🇩🇪', id:'3927', r:'eur2'},
+  {k:'fra.2', s:'soccer', n:'Ligue 2', f:'🇫🇷', id:'3926', r:'eur2'},
+  {k:'ned.2', s:'soccer', n:'Eerste Divisie', f:'🇳🇱', id:'3933', r:'eur2'},
+  {k:'sco.2', s:'soccer', n:'Championship Escocia', f:'🏴', id:'3940', r:'eur2'},
+  {k:'sco.3', s:'soccer', n:'League One Escocia', f:'🏴', id:'3941', r:'eur2'},
+  {k:'sco.4', s:'soccer', n:'League Two Escocia', f:'🏴', id:'3942', r:'eur2'},
+  {k:'aut.2', s:'soccer', n:'2. Liga Austria', f:'🇦🇹', id:'5345', r:'eur2'},
+  {k:'sui.2', s:'soccer', n:'Challenge League', f:'🇨🇭', id:'5363', r:'eur2'},
+  {k:'den.2', s:'soccer', n:'1. Division Dinamarca', f:'🇩🇰', id:'5348', r:'eur2'},
+  {k:'swe.2', s:'soccer', n:'Superettan', f:'🇸🇪', id:'5362', r:'eur2'},
+  {k:'nor.2', s:'soccer', n:'1. Divisjon', f:'🇳🇴', id:'5360', r:'eur2'},
+  {k:'esp.copa_del_rey', s:'soccer', n:'Copa del Rey', f:'🇪🇸', id:'3951', r:'cup'},
+  {k:'esp.super_cup', s:'soccer', n:'Supercopa de España', f:'🇪🇸', id:'8102', r:'cup'},
+  {k:'eng.fa', s:'soccer', n:'FA Cup', f:'🏴', id:'3918', r:'cup'},
+  {k:'eng.league_cup', s:'soccer', n:'Carabao Cup', f:'🏴', id:'3920', r:'cup'},
+  {k:'eng.charity', s:'soccer', n:'Community Shield', f:'🏴', id:'5329', r:'cup'},
+  {k:'ita.coppa_italia', s:'soccer', n:'Coppa Italia', f:'🇮🇹', id:'3956', r:'cup'},
+  {k:'ita.super_cup', s:'soccer', n:'Supercoppa Italiana', f:'🇮🇹', id:'8103', r:'cup'},
+  {k:'ger.dfb_pokal', s:'soccer', n:'DFB-Pokal', f:'🇩🇪', id:'3954', r:'cup'},
+  {k:'ger.super_cup', s:'soccer', n:'Supercopa Alemania', f:'🇩🇪', id:'8101', r:'cup'},
+  {k:'fra.coupe_de_france', s:'soccer', n:'Copa de Francia', f:'🇫🇷', id:'3952', r:'cup'},
+  {k:'fra.super_cup', s:'soccer', n:'Trofeo de Campeones', f:'🇫🇷', id:'8357', r:'cup'},
+  {k:'ned.cup', s:'soccer', n:'Copa KNVB', f:'🇳🇱', id:'3957', r:'cup'},
+  {k:'por.taca.portugal', s:'soccer', n:'Taça de Portugal', f:'🇵🇹', id:'20922', r:'cup'},
+  {k:'sco.tennents', s:'soccer', n:'Copa de Escocia', f:'🏴', id:'3959', r:'cup'},
+  {k:'uefa.nations', s:'soccer', n:'Nations League', f:'🇪🇺', id:'2395', r:'int'},
+  {k:'fifa.worldq.uefa', s:'soccer', n:'Clasificación Mundial UEFA', f:'🌍', id:'786', r:'int'},
+  {k:'fifa.world', s:'soccer', n:'Mundial', f:'🏆', id:'606', r:'int'},
+  {k:'fifa.friendly', s:'soccer', n:'Amistosos internacionales', f:'🤝', id:'3922', r:'int'},
+  {k:'caf.nations', s:'soccer', n:'Copa África', f:'🌍', id:'3908', r:'int'},
+  {k:'conmebol.libertadores', s:'soccer', n:'Copa Libertadores', f:'🏆', id:'783', r:'ame'},
+  {k:'conmebol.sudamericana', s:'soccer', n:'Copa Sudamericana', f:'🏆', id:'5454', r:'ame'},
+  {k:'concacaf.champions', s:'soccer', n:'Concacaf Champions Cup', f:'🏆', id:'5699', r:'ame'},
+  {k:'usa.1', s:'soccer', n:'MLS', f:'🇺🇸', id:'770', r:'ame'},
+  {k:'mex.1', s:'soccer', n:'Liga MX', f:'🇲🇽', id:'760', r:'ame'},
+  {k:'arg.1', s:'soccer', n:'Liga Profesional', f:'🇦🇷', id:'745', r:'ame'},
+  {k:'bra.1', s:'soccer', n:'Brasileirão', f:'🇧🇷', id:'630', r:'ame'},
+  {k:'bra.2', s:'soccer', n:'Brasileirão Serie B', f:'🇧🇷', id:'4007', r:'ame'},
+  {k:'col.1', s:'soccer', n:'Primera A', f:'🇨🇴', id:'650', r:'ame'},
+  {k:'chi.1', s:'soccer', n:'Primera Chile', f:'🇨🇱', id:'640', r:'ame'},
+  {k:'uru.1', s:'soccer', n:'Liga AUF', f:'🇺🇾', id:'680', r:'ame'},
+  {k:'ecu.1', s:'soccer', n:'LigaPro', f:'🇪🇨', id:'660', r:'ame'},
+  {k:'per.1', s:'soccer', n:'Liga 1 Perú', f:'🇵🇪', id:'670', r:'ame'},
+  {k:'par.1', s:'soccer', n:'Primera Paraguay', f:'🇵🇾', id:'3934', r:'ame'},
+  {k:'ksa.1', s:'soccer', n:'Saudi Pro League', f:'🇸🇦', id:'21231', r:'world'},
+  {k:'jpn.1', s:'soccer', n:'J1 League', f:'🇯🇵', id:'750', r:'world'},
+  {k:'chn.1', s:'soccer', n:'Superliga china', f:'🇨🇳', id:'8376', r:'world'},
+  {k:'aus.1', s:'soccer', n:'A-League', f:'🇦🇺', id:'3906', r:'world'},
+  {k:'ind.1', s:'soccer', n:'Indian Super League', f:'🇮🇳', id:'8316', r:'world'},
+  {k:'rsa.1', s:'soccer', n:'Premiership Sudáfrica', f:'🇿🇦', id:'3937', r:'world'},
+  {k:'uefa.wchampions', s:'soccer', n:'Champions femenina', f:'⭐', id:'19483', r:'fem'},
+  {k:'esp.w.1', s:'soccer', n:'Liga F', f:'🇪🇸', id:'20956', r:'fem'},
+  {k:'eng.w.1', s:'soccer', n:'Women\'s Super League', f:'🏴', id:'8097', r:'fem'},
+  {k:'usa.nwsl', s:'soccer', n:'NWSL', f:'🇺🇸', id:'8301', r:'fem'},
+  {k:'nba', s:'basketball', n:'NBA', f:'🏀', r:'us'},
+  {k:'nhl', s:'hockey', n:'NHL', f:'🏒', r:'us'},
+  {k:'nfl', s:'football', n:'NFL', f:'🏈', r:'us'},
+  {k:'atp', s:'tennis', n:'ATP', f:'🎾', r:'ten'},
+  {k:'wta', s:'tennis', n:'WTA', f:'🎾', r:'ten'},
 ];
+const REGIONS = {top:'Top 5 Europa', uefa:'Competiciones UEFA', eur:'Europa · primeras divisiones', eur2:'Europa · segundas divisiones', cup:'Copas nacionales', int:'Selecciones', ame:'América', world:'Asia, África y Oceanía', fem:'Fútbol femenino', us:'EE. UU. (NBA, NHL, NFL)', ten:'Tenis'};
+const LGID = Object.fromEntries(LEAGUES.filter(l => l.id).map(l => [l.id, l]));
 const LG = Object.fromEntries(LEAGUES.map(l => [l.k, l]));
 const SPORTS = {soccer:{n:'Fútbol', ic:'⚽'}, basketball:{n:'Baloncesto', ic:'🏀'}, tennis:{n:'Tenis', ic:'🎾'}, hockey:{n:'Hockey', ic:'🏒'}, football:{n:'NFL', ic:'🏈'}};
 
@@ -30,11 +112,14 @@ const LS = {
   set(k, v){ try{ localStorage.setItem('sai_'+k, JSON.stringify(v)); }catch(e){ LS.prune(); try{ localStorage.setItem('sai_'+k, JSON.stringify(v)); }catch(_){} } },
   del(k){ localStorage.removeItem('sai_'+k); },
   prune(){ // libera caché de marcadores antigua
-    Object.keys(localStorage).filter(k => k.startsWith('sai_sb:')).forEach(k => localStorage.removeItem(k));
+    Object.keys(localStorage).filter(k => k.startsWith('sai_sb:') || k.startsWith('sai_st:') || k.startsWith('sai_tsdb')).forEach(k => localStorage.removeItem(k));
   }
 };
 const DEF_SETTINGS = {refresh:30, minOdds:5, maxSameMatch:4, evMin:0.02, maxProps:20, notif:true, leagues:LEAGUES.map(l=>l.k)};
 let S = Object.assign({}, DEF_SETTINGS, LS.get('settings', {}));
+(function(){ const known = new Set(S.lgKnown || ['esp.1','eng.1','uefa.champions','ita.1','ger.1','fra.1','uefa.europa','esp.2','por.1','ned.1','nba','nhl','nfl','atp','wta']);
+  LEAGUES.forEach(l => { if(!known.has(l.k) && !S.leagues.includes(l.k)) S.leagues.push(l.k); });
+  S.leagues = S.leagues.filter(k => LG[k]); S.lgKnown = LEAGUES.map(l => l.k); LS.set('settings', S); })();
 function saveSettings(){ LS.set('settings', S); }
 
 /* ---------- salud de proveedores ---------- */
@@ -143,7 +228,7 @@ function parseOddsOne(o){
   if(!r.h && !r.over) return null;
   return r;
 }
-function parseOdds(arr){ return (arr||[]).map(parseOddsOne).filter(Boolean); }
+function parseOdds(arr){ return (arr||[]).filter(o => o && typeof o === 'object').map(parseOddsOne).filter(Boolean); }
 
 /* ---------- normalización de eventos ---------- */
 function teamOf(x){
@@ -197,26 +282,42 @@ async function loadScoreboard(lk, dstr, ttl){
     return {evs: [], error: e.message || 'sin conexión'};
   }
 }
+async function loadSoccerAll(dstr, ttl){
+  const url = BASE + 'soccer/all/scoreboard?limit=1000&dates=' + dstr;
+  const key = 'sball:' + dstr;
+  try{
+    const d = await getJSON(url, ttl, 'espn');
+    const evs = [];
+    (d.events || []).forEach(e => { const m = /~l:(\d+)~/.exec(e.uid || ''); const L = m && LGID[m[1]]; if(!L) return;
+      try{ normScoreboard({events:[e]}, L).forEach(x => evs.push(x)); }catch(err){} });
+    evs.forEach(recordOdds);
+    return {evs, t: Date.now()};
+  }catch(e){
+    return {evs: [], error: e.message || 'sin conexión', all: true};
+  }
+}
 // días: offset desde hoy. Devuelve eventos cuya fecha local coincide.
 async function loadDay(off, opt={}){
   const day = addDays(new Date(), off);
   const tasks = [];
+  const on = new Set(S.leagues);
+  if((!opt.sport || opt.sport === 'soccer') && S.leagues.some(k => LG[k] && LG[k].s === 'soccer'))
+    [addDays(day,-1), day].forEach(d => tasks.push({k: '*soccer', ds: ymd(d)}));
   S.leagues.forEach(k => {
-    const L = LG[k]; if(!L) return;
+    const L = LG[k]; if(!L || L.s === 'soccer') return;
     if(opt.sport && L.s !== opt.sport) return;
-    const ds = L.s === 'soccer' ? [day] : [addDays(day,-1), day];
-    ds.forEach(d => tasks.push({k, ds: ymd(d)}));
+    [addDays(day,-1), day].forEach(d => tasks.push({k, ds: ymd(d)}));
   });
   const ttl = off === 0 ? 25 : off === 1 ? 120 : 600;
-  const res = await pool(tasks, 6, t => loadScoreboard(t.k, t.ds, ttl));
+  const res = await pool(tasks, 6, t => t.k === '*soccer' ? loadSoccerAll(t.ds, ttl) : loadScoreboard(t.k, t.ds, ttl));
   const seen = new Set(), evs = []; const errors = []; let stale = false, newest = 0;
   res.forEach((r, i) => {
     if(!r) return;
-    if(r.error) errors.push(LG[tasks[i].k].n);
+    if(r.error) errors.push(tasks[i].k === '*soccer' ? 'Fútbol' : LG[tasks[i].k].n);
     if(r.stale) stale = true;
     if(r.t) newest = Math.max(newest, r.t);
     (r.evs||[]).forEach(e => {
-      if(seen.has(e.lg+e.id)) return;
+      if(seen.has(e.lg+e.id) || !on.has(e.lg)) return;
       const d = new Date(e.date);
       if(!sameDay(d, day) && !(off === 0 && e.state === 'in')) return;
       seen.add(e.lg+e.id); evs.push(e);
