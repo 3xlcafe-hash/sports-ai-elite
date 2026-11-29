@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
         s.setAllowUniversalAccessFromFileURLs(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMediaPlaybackRequiresUserGesture(true);
-        s.setUserAgentString(s.getUserAgentString() + " SportsAIEliteApp/1.3");
+        s.setUserAgentString(s.getUserAgentString() + " SportsAIEliteApp/1.4");
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
             ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(nid++, nb.build());
         }
         @JavascriptInterface public void openUrl(String u) { runOnUiThread(() -> openExternal(u)); }
-        @JavascriptInterface public String appVersion() { return "1.3.0"; }
+        @JavascriptInterface public String appVersion() { return "1.4.0"; }
         @JavascriptInterface public boolean isOnline() { return online(); }
     }
 

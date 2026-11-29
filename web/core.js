@@ -115,7 +115,7 @@ const LS = {
     Object.keys(localStorage).filter(k => k.startsWith('sai_sb:') || k.startsWith('sai_st:') || k.startsWith('sai_tsdb')).forEach(k => localStorage.removeItem(k));
   }
 };
-const DEF_SETTINGS = {refresh:30, minOdds:5, maxSameMatch:4, evMin:0.02, maxProps:20, notif:true, leagues:LEAGUES.map(l=>l.k)};
+const DEF_SETTINGS = {refresh:30, minOdds:5, maxSameMatch:4, evMin:0.02, maxProps:20, notif:true, safeOn:true, leagues:LEAGUES.map(l=>l.k)};
 let S = Object.assign({}, DEF_SETTINGS, LS.get('settings', {}));
 (function(){ const known = new Set(S.lgKnown || ['esp.1','eng.1','uefa.champions','ita.1','ger.1','fra.1','uefa.europa','esp.2','por.1','ned.1','nba','nhl','nfl','atp','wta']);
   LEAGUES.forEach(l => { if(!known.has(l.k) && !S.leagues.includes(l.k)) S.leagues.push(l.k); });

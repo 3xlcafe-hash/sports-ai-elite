@@ -1,12 +1,14 @@
 /* SPORTS AI ELITE - router, acciones y actualización automática */
 'use strict';
 let RT = 0, CUR = '';
+const SCROLL = {};
+if('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const ROUTES = {
   home:{f:vHome, tab:'home', live:true}, picks:{f:vPicks, tab:'picks', live:true}, live:{f:vLive, tab:'live', live:true},
   combos:{f:vCombos, tab:'combos', live:true}, more:{f:vMore, tab:'more'}, match:{f:vMatch, tab:null, live:true, parts:true},
   tipsters:{f:vTipsters, tab:'more'}, bots:{f:vBots, tab:'more'}, stats:{f:vStats, tab:'more'}, radar:{f:vRadar, tab:'more', live:true}, profile:{f:vProfile, tab:'more'},
   mybets:{f:vMyBets, tab:'more'}, audit:{f:vAudit, tab:'more'}, plans:{f:vPlans, tab:'more'}, sources:{f:vSources, tab:'more', live:true},
-  settings:{f:vSettings, tab:'more'}, legal:{f:vLegal, tab:'more'}, help:{f:vHelp, tab:'more'},
+  settings:{f:vSettings, tab:'more'}, leagues:{f:vLeagues, tab:'picks', live:true}, league:{f:vLeague, tab:'picks', live:true, parts:true}, history:{f:vHistory, tab:'picks', live:true}, legal:{f:vLegal, tab:'more'}, help:{f:vHelp, tab:'more'},
 };
 function parseHash(){
   const h = location.hash.replace(/^#\/?/, '') || 'home';
@@ -20,7 +22,7 @@ async function render(soft){
   const {parts, q} = parseHash();
   const r = ROUTES[parts[0]] || ROUTES.home;
   const key = location.hash;
-  const changed = key !== CUR; CUR = key;
+  const changed = key !== CUR; if(changed && CUR) SCROLL[CUR] = LASTY; CUR = key;
   document.querySelectorAll('#tabbar a').forEach(a => a.classList.toggle('on', a.dataset.tab === r.tab));
   if(changed && !soft){ $view.innerHTML = loading(); window.scrollTo(0, 0); }
   try{
@@ -31,14 +33,22 @@ async function render(soft){
       // no re-renderizar si el usuario está escribiendo
       if(document.activeElement && ['INPUT','SELECT'].includes(document.activeElement.tagName)) return;
       if($view.innerHTML !== html){ $view.innerHTML = html; window.scrollTo(0, y); }
-    } else $view.innerHTML = html;
+    } else {
+      $view.innerHTML = html;
+      const ty = SCROLL[key];
+      if(ty){ const go = () => { if(CUR === key) window.scrollTo(0, ty); }; requestAnimationFrame(go); setTimeout(go, 120); setTimeout(go, 400); }
+    }
+    if(parts[0] === 'leagues') applyLgFilter();
   }catch(e){
     console.error(e);
     if(my !== RT) return;
     if(!soft) $view.innerHTML = `<div class="err">Error cargando la pantalla: ${esc(e.message)}. Comprueba tu conexión; se reintentará automáticamente.</div><button class="btn block" data-a="reload">Reintentar</button>`;
   }
 }
+let LASTY = 0;
+window.addEventListener('scroll', () => { LASTY = window.scrollY; }, {passive:true});
 window.addEventListener('hashchange', () => render(false));
+document.addEventListener('input', e => { if(e.target.id === 'lgsearch') applyLgFilter(); });
 
 /* ---------- acciones ---------- */
 const ACT = {
