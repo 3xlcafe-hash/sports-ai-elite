@@ -220,6 +220,13 @@ async function vMatch(parts, q){
   if(tab === 'line') body = matchLineups(ev, sum);
   if(tab === 'odds') body = matchOdds(ev, a, sum);
   if(tab === 'news') body = await matchNews(ev, sum);
+  if(tab === 'ai' && ev.lg === 'ger.1' && ev.state !== 'pre'){ try{ const c = await olgCheck(ev);
+    if(c) body = `<div class="card"><b>Verificación cruzada · OpenLigaDB</b><div class="chk">${!c.found ? '<i style="background:var(--gold)">!</i><span class="sm">Partido no localizado en la segunda fuente</span>' : c.match ? `<i>✓</i><span class="sm">Marcador coincidente con ESPN (${c.h}-${c.a})${c.finished ? ' · final' : ' · en curso'}</span>` : `<i style="background:var(--red);color:#fff">×</i><span class="sm">Discrepancia: OpenLigaDB ${c.h}-${c.a} frente a ESPN ${esc(ev.home.score)}-${esc(ev.away.score)}. Puede ser un retraso de actualización.</span>`}</div></div>` + body; }catch(e){} }
+  if(tab === 'stats' && TSDB_SP[ev.sp]){ try{ const [H, A] = await Promise.all([tsdbTeam(ev.home, ev.sp), tsdbTeam(ev.away, ev.sp)]);
+    const card = (t, T) => `<div class="card"><div class="row">${logo(t.logo || (T && T.badge),'sm')}<b class="grow">${esc(t.name)}</b><span class="badge gray">TheSportsDB</span></div>${T ? `
+      <table class="tbl" style="margin-top:8px"><tr><th>Fundación</th><th>Estadio</th>${T.cap && +T.cap ? '<th>Aforo</th>' : ''}</tr><tr><td>${esc(T.formed || '—')}</td><td class="xs">${esc(T.stadium || '—')}</td>${T.cap && +T.cap ? `<td>${(+T.cap).toLocaleString('es-ES')}</td>` : ''}</tr></table>
+      ${T.desc ? `<div class="xs mut" style="margin-top:8px">${esc(T.desc.slice(0, 420))}${T.desc.length > 420 ? '…' : ''}</div>` : ''}` : '<div class="xs mut" style="margin-top:6px">Dato no disponible en TheSportsDB para este equipo.</div>'}</div>`;
+    body += `<div class="sec-t"><h2>Ficha de los equipos</h2></div>` + card(ev.home, H) + card(ev.away, A); }catch(e){} }
   return head + seg + body;
 }
 function verification(a, sum){
@@ -658,9 +665,9 @@ function vPlans(){
 /* ================= FUENTES ================= */
 function vSources(){
   setTop({title:'Fuentes y estado', sub:'Salud de los proveedores', back:true});
-  const nm = {'espn':'ESPN · marcadores, partidos y resúmenes', 'espn-standings':'ESPN · clasificaciones', 'espn-news':'ESPN · noticias'};
+  const nm = {'espn':'ESPN · marcadores, partidos y resúmenes', 'espn-standings':'ESPN · clasificaciones', 'espn-news':'ESPN · noticias', 'tsdb':'TheSportsDB · fichas de equipos (clave pública)', 'openligadb':'OpenLigaDB · verificación cruzada Bundesliga'};
   const keys = Object.keys(nm);
-  return `<div class="info">Datos públicos de ESPN (sin clave). Cuotas de DraftKings y Bet365 tal como las publica ESPN. Cobertura real: ${LEAGUES.map(l => l.n).join(', ')}. Si un feed cae se muestra aviso y los últimos datos, nunca datos inventados.</div>
+  return `<div class="info">Datos públicos de ESPN (sin clave), complementados con TheSportsDB y OpenLigaDB, también sin registro. Cuotas de DraftKings y Bet365 tal como las publica ESPN. Cobertura real: ${LEAGUES.map(l => l.n).join(', ')}. Si un feed cae se muestra aviso y los últimos datos, nunca datos inventados.</div>
     ${keys.map(k => { const h = HEALTH[k] || {}; const ok = h.lastOk && (!h.lastFail || h.lastOk > h.lastFail);
       return `<div class="card"><div class="row"><span class="dot" style="background:${!h.lastOk && !h.lastFail ? 'var(--mut)' : ok ? 'var(--em)' : 'var(--red)'}"></span><b class="grow sm">${nm[k]}</b><span class="badge ${ok?'':'red'}">${!h.lastOk && !h.lastFail ? 'Sin uso aún' : ok ? 'Operativo' : 'Incidencia'}</span></div>
       <div class="xs mut" style="margin-top:6px">Última respuesta correcta: ${ago(h.lastOk)}${h.ms ? ' · latencia '+h.ms+' ms' : ''} · OK ${h.ok||0} · errores ${h.fail||0}${h.err ? ' · último error: '+esc(h.err) : ''}</div></div>`; }).join('')}
@@ -690,7 +697,7 @@ function vLegal(){
   return `<div class="card"><b>Solo mayores de 18 años</b><div class="sm" style="margin-top:6px">SPORTS AI ELITE es una herramienta de análisis deportivo y estadístico con fines informativos. No acepta apuestas, no gestiona dinero y no garantiza resultados ni beneficios. Ningún pronóstico es seguro.</div></div>
     <div class="card"><b>Ayuda</b><div class="sm" style="margin-top:6px">Si el juego deja de ser un entretenimiento, pide ayuda.</div><button class="btn sm" style="margin-top:8px" data-a="ext" data-u="https://www.jugarbien.es">Jugarbien.es ↗</button></div>
     <div class="card"><b>Privacidad (RGPD)</b><div class="sm" style="margin-top:6px">Tus datos (perfil, apuestas guardadas, ajustes) se almacenan solo en este dispositivo. La app no tiene servidores propios que recojan datos personales; solo consulta datos deportivos públicos de ESPN. Puedes borrarlos en Configuración o cerrando sesión.</div></div>
-    <div class="card"><b>Fuentes y marcas</b><div class="sm" style="margin-top:6px">Datos deportivos y cuotas: ESPN (DraftKings, Bet365). Las marcas de tipsters y casas pertenecen a sus propietarios; se enlazan sin afiliación.</div></div>`;
+    <div class="card"><b>Fuentes y marcas</b><div class="sm" style="margin-top:6px">Datos deportivos y cuotas: ESPN (DraftKings, Bet365). Fichas de equipos: TheSportsDB. Verificación Bundesliga: OpenLigaDB. Las marcas de tipsters y casas pertenecen a sus propietarios; se enlazan sin afiliación.</div></div>`;
 }
 function vHelp(){
   setTop({title:'Ayuda y soporte', back:true});

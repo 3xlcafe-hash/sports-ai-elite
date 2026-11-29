@@ -324,3 +324,34 @@ const Native = {
   open(url){ try{ if(window.Android && Android.openUrl) return Android.openUrl(url); }catch(e){} window.open(url, '_blank'); },
   version(){ try{ return window.Android && Android.appVersion ? Android.appVersion() : 'web'; }catch(e){ return 'web'; } },
 };
+
+/* ===== Fuentes complementarias sin clave: TheSportsDB (clave pública) y OpenLigaDB ===== */
+const TSDB = 'https://www.thesportsdb.com/api/v1/json/123/';
+const TSDB_SP = {soccer:'Soccer', basketball:'Basketball', hockey:'Ice Hockey', football:'American Football'};
+const normName = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(fc|cf|afc|sc|ac|club|de|the)\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+async function tsdbTeam(team, sp){
+  const key = 'tsdb2_' + sp + '_' + team.id;
+  const cached = LS.get(key, null);
+  if(cached && Date.now() - cached.t < 7*86400e3) return cached.d;
+  const want = TSDB_SP[sp]; if(!want) return null;
+  const d = await getJSON(TSDB + 'searchteams.php?t=' + encodeURIComponent(team.full || team.name), 86400, 'tsdb');
+  const list = (d && d.teams || []).filter(t => t.strSport === want);
+  const hit = list.find(t => String(t.idESPN) === String(team.id)) || list.find(t => { const ns = [t.strTeam].concat(String(t.strTeamAlternate||'').split(',')).map(normName); return ns.includes(normName(team.full)) || ns.includes(normName(team.name)); }) || null;
+  const out = hit ? {name: hit.strTeam, formed: hit.intFormedYear, stadium: hit.strStadium, cap: hit.intStadiumCapacity, loc: hit.strLocation,
+    badge: hit.strBadge, desc: hit.strDescriptionES || hit.strDescriptionEN || '', web: hit.strWebsite, league: hit.strLeague} : null;
+  LS.set(key, {t: Date.now(), d: out});
+  return out;
+}
+async function olgCheck(ev){
+  if(ev.lg !== 'ger.1' || ev.state === 'pre') return null;
+  const dt = new Date(ev.date), season = dt.getUTCMonth() >= 6 ? dt.getUTCFullYear() : dt.getUTCFullYear() - 1;
+  const d = await getJSON('https://api.openligadb.de/getmatchdata/bl1/' + season, ev.state === 'in' ? 60 : 900, 'openligadb');
+  const tok = s => new Set(normName(s).split(' ').filter(w => w.length > 2));
+  const sim = (a, b) => { const A = [...tok(a)].map(w => w.slice(0,5)), B = [...tok(b)].map(w => w.slice(0,5)); return A.some(w => B.includes(w)); };
+  const m = (d || []).find(x => Math.abs(new Date(x.matchDateTimeUTC) - dt) < 3*3600e3 && sim(x.team1.teamName, ev.home.name) && sim(x.team2.teamName, ev.away.name));
+  if(!m) return {found: false};
+  const fin = (m.matchResults || []).find(r => r.resultTypeID === 2);
+  const g = m.goals && m.goals.length ? m.goals[m.goals.length-1] : null;
+  const h = fin ? fin.pointsTeam1 : g ? g.scoreTeam1 : 0, a = fin ? fin.pointsTeam2 : g ? g.scoreTeam2 : 0;
+  return {found: true, finished: m.matchIsFinished, h, a, match: String(h) === String(ev.home.score) && String(a) === String(ev.away.score), upd: m.lastUpdateDateTime};
+}
